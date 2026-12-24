@@ -5,6 +5,14 @@ All notable changes to Potato Region are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.4] - 2026-12-24
+
+### Fixed
+
+- The leaf rug lies on the floorboards. It follows the room's floor angle, stays off the wall, and sits under Aida, her pet, and the other furniture.
+- The region map fits on a phone. The wooden place signs no longer cover "Pick a place" or the Shop, Dress up, and My house buttons.
+- Mum can join a farm party from her phone. Play together keeps the Join button in reach when the keyboard is open, Mom is recognised as well as Mum, and the party uses a relay that still accepts phone connections.
+
 ## [1.1.3] - 2026-10-19
 
 ### Changed

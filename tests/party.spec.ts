@@ -53,6 +53,7 @@ test('host and guest share a farm party', async ({ browser }) => {
   await guest.locator('[data-join-code]').fill(code);
   await guest.locator('[data-action="party-join"]').click();
   await expect(guest.locator('[data-remote="true"] .walker-name')).toHaveText('Mum', { timeout: 30_000 });
+  await expect(guest.locator('[data-remote="true"]')).toHaveAttribute('data-grown', 'true');
   await host.locator('[data-action="party-close"]').click();
   await expect(host.locator('[data-remote="true"] .walker-name')).toHaveText('Aida');
 
@@ -170,12 +171,21 @@ test('a missing code explains itself and the host keeps that code', async ({ bro
   expect(guestFit.y).toBeLessThanOrEqual(1);
   await guest.screenshot({ path: '/opt/cursor/artifacts/screenshots/party-missing-iphone.png' });
 
+  await guest.locator('[data-player-name]').fill('Mom');
   await guest.locator('[data-join-code]').fill(code);
   await guest.locator('[data-action="party-join"]').click();
   await expect(guest.locator('[data-remote="true"] .walker-name')).toHaveText('Aida', { timeout: 30_000 });
   await host.locator('[data-action="party-close"]').click();
-  await expect(host.locator('[data-remote="true"] .walker-name')).toHaveText('Mum');
+  await expect(host.locator('[data-remote="true"] .walker-name')).toHaveText('Mom');
+  await expect(host.locator('[data-remote="true"]')).toHaveAttribute('data-grown', 'true');
   await expect(host.locator('[data-host-code]')).toHaveText(code);
+
+  await host.locator('[data-goto-farm="blue"]').click();
+  await guest.locator('[data-goto-farm="blue"]').click();
+  await expect(guest.locator('#app')).toHaveAttribute('data-farm', 'blue');
+  await expect(host.locator('[data-remote="true"] .walker-name')).toHaveText('Mom');
+  await guest.screenshot({ path: '/opt/cursor/artifacts/screenshots/party-mom-guest-iphone.png' });
+  await host.screenshot({ path: '/opt/cursor/artifacts/screenshots/party-mom-host-ipad.png' });
 });
 
 test('webkit iPhone guest is told when the farm cannot be found', async () => {
@@ -186,6 +196,8 @@ test('webkit iPhone guest is told when the farm cannot be found', async () => {
   const turns = await host.evaluate(() => (window as unknown as PartyHooks).__party.iceUrls());
   expect(turns.some((url) => url.startsWith('turn:') || url.startsWith('turns:'))).toBe(true);
   expect(turns.filter((url) => url.startsWith('stun:')).length).toBeGreaterThan(1);
+  expect(turns.some((url) => url.includes('metered.ca'))).toBe(false);
+  expect(turns.some((url) => url.includes('quickblox.com') || url.includes('evan-brass.net'))).toBe(true);
 
   await host.locator('[data-action="party"]').click();
   await host.locator('[data-name-preset="Aida"]').click();

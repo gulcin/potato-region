@@ -24,6 +24,8 @@ export interface Item {
   price: number;
   art: string;
   tab?: ShopTab;
+  /** Lies on the floor plane instead of standing against the wall. */
+  floor?: boolean;
 }
 
 export const ITEMS: Item[] = [
@@ -41,7 +43,7 @@ export const ITEMS: Item[] = [
   { id: 'lovebird', kind: 'pet', name: 'Turquoise bird', price: 6, art: 'art/pet-bird.webp', tab: 'pets' },
   { id: 'bunny', kind: 'pet', name: 'Lilac bunny', price: 6, art: 'art/pet-bunny.webp', tab: 'pets' },
   { id: 'sofa', kind: 'furniture', name: 'Rose sofa', price: 5, art: 'art/furn-sofa.webp', tab: 'house' },
-  { id: 'rug', kind: 'furniture', name: 'Leaf rug', price: 4, art: 'art/furn-rug.webp', tab: 'house' },
+  { id: 'rug', kind: 'furniture', name: 'Leaf rug', price: 4, art: 'art/furn-rug.webp', tab: 'house', floor: true },
   { id: 'lamp', kind: 'furniture', name: 'Red lamp', price: 4, art: 'art/furn-lamp.webp', tab: 'house' },
   { id: 'books', kind: 'furniture', name: 'Book nook', price: 5, art: 'art/furn-books.webp', tab: 'house' },
   { id: 'table', kind: 'furniture', name: 'Tea table', price: 4, art: 'art/furn-table.webp', tab: 'house' },
@@ -66,7 +68,17 @@ export const COLOR_LABEL: Record<PotatoColor, string> = {
   lilac: 'Lilac',
 };
 
+const GROWN_UP_NAMES = new Set(['mum', 'mom', 'mama', 'mummy', 'mommy']);
+
+/** Mum and Mom are the grown-up who visits the farm. Either spelling wears her apron. */
+export function isGrownUp(name: string): boolean {
+  return GROWN_UP_NAMES.has(name.trim().toLowerCase());
+}
+
 export const WHATS_NEW = [
+  'The leaf rug lies on the floor.',
+  'The map fits on a phone.',
+  'Mum can join from her phone.',
   'Aida has long dark blonde hair and blue eyes.',
   'An update can arrive. Start again keeps your potatoes.',
   'Play together finds a friend again if the iPad screen goes dark.',

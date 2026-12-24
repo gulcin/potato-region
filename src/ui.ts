@@ -299,11 +299,18 @@ function dressHtml(view: View): string {
 }
 
 function houseHtml(view: View): string {
-  const placed = state.placed.map((piece) => {
+  const ordered = [...state.placed].sort((a, b) => {
+    const floorA = itemById(a.id)?.floor ? 0 : 1;
+    const floorB = itemById(b.id)?.floor ? 0 : 1;
+    if (floorA !== floorB) return floorA - floorB;
+    return a.y - b.y;
+  });
+  const placed = ordered.map((piece) => {
     const item = itemById(piece.id);
     if (!item) return '';
     const selected = view.selectedFurn === piece.id;
-    return `<button type="button" class="placed${selected ? ' selected' : ''}" data-placed="${item.id}" data-x="${Math.round(piece.x)}" data-y="${Math.round(piece.y)}" style="left:${piece.x}%;top:${piece.y}%" aria-label="${esc(item.name)}">
+    const floor = item.floor ? ' floor' : '';
+    return `<button type="button" class="placed${floor}${selected ? ' selected' : ''}" data-placed="${item.id}" data-x="${Math.round(piece.x)}" data-y="${Math.round(piece.y)}" style="left:${piece.x}%;top:${piece.y}%" aria-label="${esc(item.name)}">
       <img src="${art(item.art)}" alt="" draggable="false">
     </button>`;
   }).join('');
@@ -322,10 +329,13 @@ function houseHtml(view: View): string {
   else if (selected && isPlaced) status = `${selected.name} is in the room. Drag it, or put it away.`;
   else if (selected) status = `${selected.name}. Tap Place.`;
   const outfit = itemById(state.outfit) ?? OUTFITS[0];
+  const pet = itemById(state.pet) ?? PETS[0];
+  const petSrc = pet.id === 'potato' && view.happy ? art('art/pet-potato-happy.webp') : art(pet.art);
   return `<section class="house-screen">
     <div class="room" data-room style="background-image:url('${art('art/house-bg.webp')}')">
-      <img class="room-friend" alt="" src="${art(outfit.art)}" draggable="false">
       ${placed}
+      <img class="room-friend" alt="" src="${art(outfit.art)}" draggable="false">
+      <img class="room-pet" alt="" src="${petSrc}" draggable="false">
     </div>
     <p class="hint" data-house-status>${esc(status)}</p>
     <div class="house-actions">
@@ -460,9 +470,11 @@ function partyModalHtml(view: View): string {
       </label>
       <div class="code-row" data-code-pictures>${codePicturesHtml(view.joinCode)}</div>
       <p class="party-msg" data-party-message>${esc(snap.message)}</p>
-      <button type="button" data-action="party-join">Join</button>
-      <button type="button" data-action="party-scan">Scan</button>
-      <button type="button" data-action="party-close">Close</button>`;
+      <div class="party-actions">
+        <button type="button" data-action="party-join">Join</button>
+        <button type="button" data-action="party-scan">Scan</button>
+        <button type="button" data-action="party-close">Close</button>
+      </div>`;
   } else {
     body = `
       <label class="name-line">Your name

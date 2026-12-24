@@ -118,6 +118,7 @@ test('plays every part of Potato Region', async ({ page }) => {
 
   await expectChrome(page, 'map');
   await expectFit(page);
+  await expectMapClear(page);
   await shot(page, 'map');
 
   for (let round = 0; round < ROUNDS; round += 1) {
@@ -200,6 +201,32 @@ test('plays every part of Potato Region', async ({ page }) => {
     await expect(page.locator(`[data-placed="${furniture.id}"]`)).toBeVisible();
   }
   await shot(page, 'house');
+  await expect(page.locator('[data-placed="rug"]')).toHaveClass(/floor/);
+  const rugLay = await page.evaluate(() => {
+    const rug = document.querySelector<HTMLElement>('[data-placed="rug"]');
+    const room = document.querySelector<HTMLElement>('[data-room]');
+    const friend = document.querySelector<HTMLElement>('.room-friend');
+    const pet = document.querySelector<HTMLElement>('.room-pet');
+    if (!rug || !room || !friend || !pet) return null;
+    const rugBox = rug.getBoundingClientRect();
+    const roomBox = room.getBoundingClientRect();
+    const center = ((rugBox.top + rugBox.bottom) / 2 - roomBox.top) / roomBox.height * 100;
+    return {
+      transform: getComputedStyle(rug).transform,
+      center,
+      floor: Number(room.dataset.floor || '0'),
+      zRug: Number(getComputedStyle(rug).zIndex),
+      zFriend: Number(getComputedStyle(friend).zIndex),
+      zPet: Number(getComputedStyle(pet).zIndex),
+      zSofa: Number(getComputedStyle(document.querySelector('[data-placed="sofa"]')!).zIndex),
+    };
+  });
+  expect(rugLay).not.toBeNull();
+  expect(rugLay?.transform ?? 'none').toContain('matrix');
+  expect(rugLay!.center).toBeGreaterThan(rugLay!.floor);
+  expect(rugLay!.zFriend).toBeGreaterThan(rugLay!.zRug);
+  expect(rugLay!.zPet).toBeGreaterThan(rugLay!.zRug);
+  expect(rugLay!.zSofa).toBeGreaterThan(rugLay!.zRug);
   const beforeX = await page.locator('[data-placed="sofa"]').getAttribute('data-x');
   const room = await page.locator('[data-room]').boundingBox();
   const sofa = await page.locator('[data-placed="sofa"]').boundingBox();
@@ -228,11 +255,11 @@ test('plays every part of Potato Region', async ({ page }) => {
   const href = await page.locator('[data-action="mailto"]').getAttribute('href');
   const decoded = decodeURIComponent(href ?? '');
   expect(decoded).toContain('mailto:gulcin.yildirim@clickhouse.com');
-  expect(decoded).toContain('Potato Region report – v1.1.3 – Map');
+  expect(decoded).toContain('Potato Region report – v1.1.4 – Map');
   expect(decoded).toContain('Note: The blue farm is lovely');
   expect(decoded).toContain('Type: bug');
   expect(decoded).toContain('Screen: Map');
-  expect(decoded).toContain('Version: v1.1.3');
+  expect(decoded).toContain('Version: v1.1.4');
   expect(decoded).toContain('Device:');
   expect(decoded).toContain('Timestamp:');
   const posted = page.waitForRequest((request) => request.url().includes('/api/feedback') && request.method() === 'POST');
@@ -272,14 +299,14 @@ test('plays every part of Potato Region', async ({ page }) => {
   await page.locator('[data-key="clear"]').click();
   await expect(page.locator('[data-gate-entry]')).toHaveText('');
   for (const key of ['1', '0', '2', 'ok']) await page.locator(`[data-key="${key}"]`).click();
-  await expect(page.locator('[data-version]')).toHaveText('Version v1.1.3');
+  await expect(page.locator('[data-version]')).toHaveText('Version v1.1.4');
   await expect(page.locator('[data-feedback-list]')).toContainText('The blue farm is lovely');
   await page.locator('[data-action="check-updates"]').click();
   await expect(page.locator('[data-update-status]')).toHaveText('You have the newest game.');
   await expectFit(page);
   await page.locator('[data-action="whatsnew"]').click();
   await expectChrome(page, 'whatsnew');
-  await expect(page.locator('h2')).toContainText("What's new in v1.1.3");
+  await expect(page.locator('h2')).toContainText("What's new in v1.1.4");
   await expectFit(page);
   await page.locator('[data-action="map"]').click();
   await expect(page.locator('#app')).toHaveAttribute('data-screen', 'map');
@@ -404,6 +431,44 @@ async function expectChrome(page: Page, screen: string): Promise<void> {
   else await expect(page.locator('[data-action="map"]')).toBeVisible();
 }
 
+async function expectMapClear(page: Page): Promise<void> {
+  const problems = await page.evaluate(() => {
+    const selectors = [
+      '.map-main > .hint',
+      ...['blue', 'green', 'red', 'purple', 'pink', 'orange', 'turquoise', 'lilac'].map((color) => `[data-goto-farm="${color}"]`),
+      '[data-goto="shop"]',
+      '[data-goto="dress"]',
+      '[data-goto="house"]',
+      '[data-action="whatsnew"]',
+      '[data-action="grownups"]',
+      '[data-action="party"]',
+      '.companions',
+      '.name-tag',
+    ];
+    const boxes = selectors.flatMap((selector) => {
+      const el = document.querySelector(selector);
+      if (!el) return [];
+      const rect = el.getBoundingClientRect();
+      return [{ selector, x: rect.left, y: rect.top, r: rect.right, b: rect.bottom }];
+    });
+    const found: string[] = [];
+    for (let i = 0; i < boxes.length; i += 1) {
+      const box = boxes[i];
+      if (box.y < -1 || box.x < -1 || box.b > window.innerHeight + 1 || box.r > window.innerWidth + 1) {
+        found.push(`${box.selector} is clipped`);
+      }
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        const other = boxes[j];
+        const overlapX = Math.min(box.r, other.r) - Math.max(box.x, other.x);
+        const overlapY = Math.min(box.b, other.b) - Math.max(box.y, other.y);
+        if (overlapX > 1 && overlapY > 1) found.push(`${box.selector} overlaps ${other.selector}`);
+      }
+    }
+    return found.slice(0, 12);
+  });
+  expect(problems, problems.join('\n')).toEqual([]);
+}
+
 async function expectFit(page: Page): Promise<void> {
   const problems = await page.evaluate(() => {
     const found: string[] = [];
@@ -451,6 +516,22 @@ async function expectFit(page: Page): Promise<void> {
   });
   expect(problems, problems.join('\n')).toEqual([]);
 }
+
+test('a wide phone on its side keeps Aida beside the signs', async ({ page }) => {
+  test.skip(test.info().project.name !== 'iphone-portrait');
+  await page.addInitScript(() => {
+    const prototype = window.SpeechSynthesis?.prototype;
+    if (prototype) {
+      prototype.speak = () => undefined;
+      prototype.cancel = () => undefined;
+    }
+  });
+  await page.setViewportSize({ width: 932, height: 430 });
+  await page.goto('/potato-region/');
+  await expect(page.locator('#app')).toHaveAttribute('data-screen', 'map');
+  await expectMapClear(page);
+  await page.screenshot({ path: '/opt/cursor/artifacts/screenshots/after-map-iphone-plus-landscape.png' });
+});
 
 async function shot(page: Page, name: string): Promise<void> {
   const project = test.info().project.name;

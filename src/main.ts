@@ -6,6 +6,7 @@ import { chime } from './audio';
 import {
   COLORS,
   GROW_MS,
+  isGrownUp,
   itemById,
   type PotatoColor,
   type ShopTab,
@@ -31,6 +32,7 @@ import {
   type Emote,
 } from './party';
 import { hashFor, parseRoute, screenLabel } from './route';
+import { floorTopPercent, isFloorItem } from './room';
 import {
   choosePet,
   completeTrade,
@@ -144,6 +146,7 @@ function render(): void {
   paintPartySlot();
   paintPeople();
   attachScan();
+  groundRugs();
   const key = `${current.route.screen}:${current.route.farm ?? ''}`;
   if (key !== lastSpoken) {
     lastSpoken = key;
@@ -297,7 +300,7 @@ function repaintPartyFarm(): void {
 }
 
 function isMum(name: string): boolean {
-  return name.trim().toLowerCase() === 'mum';
+  return isGrownUp(name);
 }
 
 function walkerHtml(person: ReturnType<typeof peopleHere>[number]): string {
@@ -711,10 +714,38 @@ function pressKey(key: string): void {
 
 function placeFurniture(id: string): void {
   if (!owns(id) || state.placed.some((piece) => piece.id === id)) return;
-  const n = state.placed.length;
-  state.placed.push({ id, x: 20 + (n % 3) * 30, y: 56 + Math.floor(n / 3) * 22 });
+  if (isFloorItem(id)) {
+    state.placed.push({ id, x: 50, y: 78 });
+  } else {
+    const standing = state.placed.filter((piece) => !isFloorItem(piece.id)).length;
+    state.placed.push({ id, x: 20 + (standing % 3) * 30, y: 56 + Math.floor(standing / 3) * 22 });
+  }
   save();
   render();
+}
+
+function groundRugs(): void {
+  const room = document.querySelector<HTMLElement>('[data-room]');
+  if (!room) return;
+  const minY = Math.min(86, floorTopPercent(room.clientWidth, room.clientHeight) + 8);
+  room.dataset.floor = String(Math.round(minY - 8));
+  let changed = false;
+  for (const piece of state.placed) {
+    if (!isFloorItem(piece.id)) continue;
+    const x = Math.min(78, Math.max(22, piece.x));
+    const y = Math.min(90, Math.max(minY, piece.y));
+    if (Math.abs(x - piece.x) < 0.4 && Math.abs(y - piece.y) < 0.4) continue;
+    piece.x = x;
+    piece.y = y;
+    changed = true;
+    const el = document.querySelector<HTMLElement>(`[data-placed="${piece.id}"]`);
+    if (!el) continue;
+    el.dataset.x = String(Math.round(x));
+    el.dataset.y = String(Math.round(y));
+    el.style.left = `${x}%`;
+    el.style.top = `${y}%`;
+  }
+  if (changed) save();
 }
 
 function onInput(event: Event): void {
@@ -742,6 +773,23 @@ function onInput(event: Event): void {
     }
   }
   if (target instanceof HTMLTextAreaElement && target.matches('[data-feedback-note]')) refreshMailto();
+}
+
+function revealPartyAction(target: HTMLElement): void {
+  const card = target.closest<HTMLElement>('.modal-card');
+  if (!card) return;
+  const action = card.querySelector<HTMLElement>('[data-action="party-join"], [data-action="party-start"]') ?? target;
+  const pad = 8;
+  const cardRect = card.getBoundingClientRect();
+  const actionRect = action.getBoundingClientRect();
+  if (actionRect.bottom > cardRect.bottom - pad) card.scrollTop += actionRect.bottom - cardRect.bottom + 12;
+  else if (actionRect.top < cardRect.top + pad) card.scrollTop -= cardRect.top - actionRect.top + 12;
+}
+
+function onFocusIn(event: FocusEvent): void {
+  const target = event.target;
+  if (!(target instanceof HTMLElement) || !target.closest('[data-modal="party"]')) return;
+  window.setTimeout(() => revealPartyAction(target), 320);
 }
 
 function onBlur(event: Event): void {
@@ -859,8 +907,10 @@ function onPointerMove(event: PointerEvent): void {
     const room = document.querySelector('[data-room]');
     if (!room) return;
     const rect = room.getBoundingClientRect();
-    const x = Math.min(88, Math.max(12, ((event.clientX - rect.left) / rect.width) * 100));
-    const y = Math.min(84, Math.max(46, ((event.clientY - rect.top) / rect.height) * 100));
+    const floor = isFloorItem(drag.placedId);
+    const minY = floor ? Math.min(86, floorTopPercent(rect.width, rect.height) + 8) : 46;
+    const x = Math.min(floor ? 78 : 88, Math.max(floor ? 22 : 12, ((event.clientX - rect.left) / rect.width) * 100));
+    const y = Math.min(floor ? 90 : 84, Math.max(minY, ((event.clientY - rect.top) / rect.height) * 100));
     movePlaced(drag.placedId, x, y, false);
   }
 }
@@ -957,7 +1007,11 @@ function boot(): void {
   });
   document.body.addEventListener('click', onClick);
   document.body.addEventListener('input', onInput);
+  document.body.addEventListener('focusin', onFocusIn);
   document.body.addEventListener('focusout', onBlur);
+  window.addEventListener('resize', () => {
+    if (parseRoute().screen === 'house') groundRugs();
+  });
   document.body.addEventListener('pointerdown', onPointerDown, { capture: true, passive: false });
   document.body.addEventListener('pointermove', onPointerMove);
   document.body.addEventListener('pointerup', onPointerUp);

@@ -204,6 +204,10 @@ function peerHost(): string {
 }
 
 function publicIce(): RTCIceServer[] {
+  // The shared openrelayproject login on metered.ca started answering 401 in
+  // October 2026, so a phone behind carrier NAT could no longer reach the iPad.
+  // These two public relays still allocate: QuickBlox on IPv4, and evan-brass
+  // (turns on 443) where a network only allows IPv6 or HTTPS.
   const ice: RTCIceServer[] = [
     {
       urls: [
@@ -215,14 +219,20 @@ function publicIce(): RTCIceServer[] {
     },
     {
       urls: [
-        'turn:standard.relay.metered.ca:80',
-        'turn:standard.relay.metered.ca:80?transport=tcp',
-        'turn:standard.relay.metered.ca:443',
-        'turn:standard.relay.metered.ca:443?transport=tcp',
-        'turns:standard.relay.metered.ca:443?transport=tcp',
+        'turn:turn.quickblox.com:3478?transport=udp',
+        'turn:turn.quickblox.com:3478?transport=tcp',
       ],
-      username: 'openrelayproject',
-      credential: 'openrelayproject',
+      username: 'quickblox',
+      credential: 'baccb97ba2d92d71e26eb9886da5f1e0',
+    },
+    {
+      urls: [
+        'turn:turn.evan-brass.net:3478?transport=udp',
+        'turn:turn.evan-brass.net:3478?transport=tcp',
+        'turns:turn.evan-brass.net:443?transport=tcp',
+      ],
+      username: 'user',
+      credential: 'password',
     },
   ];
   const extra = import.meta.env.VITE_TURN_URL;

@@ -1032,7 +1032,8 @@ textarea { height: 4.5rem; resize: none; }
   .room-friend { height: 70%; }
 }
 
-@media (orientation: landscape) and (min-width: 900px) {
+/* Short landscape phones (Plus, Pro Max) stay on the compact map above. */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 521px) {
   .map-body { flex-direction: row; align-items: stretch; }
   .map-side {
     order: 0;
@@ -1081,7 +1082,7 @@ textarea { height: 4.5rem; resize: none; }
   .plot-grid { left: 48%; height: 230px; }
 }
 
-@media (orientation: landscape) and (min-width: 1200px) {
+@media (orientation: landscape) and (min-width: 1200px) and (min-height: 521px) {
   .companions { height: min(640px, 70vh); }
   .map-side .doll { width: 300px; height: 430px; }
   .map-side .pet-btn { width: 200px; height: 200px; }

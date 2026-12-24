@@ -517,6 +517,22 @@ async function expectFit(page: Page): Promise<void> {
   expect(problems, problems.join('\n')).toEqual([]);
 }
 
+test('a wide phone on its side keeps Aida beside the signs', async ({ page }) => {
+  test.skip(test.info().project.name !== 'iphone-portrait');
+  await page.addInitScript(() => {
+    const prototype = window.SpeechSynthesis?.prototype;
+    if (prototype) {
+      prototype.speak = () => undefined;
+      prototype.cancel = () => undefined;
+    }
+  });
+  await page.setViewportSize({ width: 932, height: 430 });
+  await page.goto('/potato-region/');
+  await expect(page.locator('#app')).toHaveAttribute('data-screen', 'map');
+  await expectMapClear(page);
+  await page.screenshot({ path: '/opt/cursor/artifacts/screenshots/after-map-iphone-plus-landscape.png' });
+});
+
 async function shot(page: Page, name: string): Promise<void> {
   const project = test.info().project.name;
   if (!project.startsWith('ipad-11') && project !== 'iphone-portrait') return;

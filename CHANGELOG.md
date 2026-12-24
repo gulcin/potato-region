@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The leaf rug lies on the floorboards. It follows the room's floor angle, stays off the wall, and sits under Aida, her pet, and the other furniture.
-- The region map fits on a phone. The wooden place signs no longer cover "Pick a place" or the Shop, Dress up, and My house buttons.
+- The region map fits on a phone, including a wide phone turned sideways. The wooden place signs no longer cover "Pick a place" or the Shop, Dress up, and My house buttons, and Aida stays beside the signs.
 - Mum can join a farm party from her phone. Play together keeps the Join button in reach when the keyboard is open, Mom is recognised as well as Mum, and the party uses a relay that still accepts phone connections.
 
 ## [1.1.3] - 2026-10-19
